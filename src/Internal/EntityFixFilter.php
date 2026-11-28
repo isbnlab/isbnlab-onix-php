@@ -7,8 +7,8 @@ namespace ISBNLab\Onix\Internal;
 use php_user_filter;
 
 /**
- * Stream filter that applies EntityFixer to a file as XMLReader reads it, holding back
- * a possibly cut-off entity at the end of each chunk.
+ * Stream filter that applies EntityFixer to a file as XMLReader reads it. The fixer keeps
+ * its state, and anything cut off at the end of a chunk, between calls.
  *
  * @internal
  */
@@ -16,7 +16,7 @@ final class EntityFixFilter extends php_user_filter
 {
     public const NAME = 'isbnlab.onix.entities';
 
-    private string $pending = '';
+    private ?EntityFixer $fixer = null;
 
     public static function register(): void
     {
@@ -32,8 +32,7 @@ final class EntityFixFilter extends php_user_filter
      */
     public function filter($in, $out, &$consumed, bool $closing): int
     {
-        $data = $this->pending;
-        $this->pending = '';
+        $data = '';
         while ($bucket = stream_bucket_make_writeable($in)) {
             $chunk = $bucket->data;
             if (\is_string($chunk)) {
@@ -42,18 +41,13 @@ final class EntityFixFilter extends php_user_filter
             }
         }
 
-        if (!$closing) {
-            $amp = strrpos($data, '&');
-            if (false !== $amp && \strlen($data) - $amp < 40 && !str_contains(substr($data, $amp), ';')) {
-                $this->pending = substr($data, $amp);
-                $data = substr($data, 0, $amp);
-            }
+        $this->fixer ??= new EntityFixer();
+        $fixed = $this->fixer->write($data, $closing);
+        if ('' === $fixed || !\is_resource($this->stream)) {
+            return \PSFS_FEED_ME;
         }
-
-        if ('' !== $data && \is_resource($this->stream)) {
-            $bucket = stream_bucket_new($this->stream, EntityFixer::fix($data));
-            stream_bucket_append($out, $bucket);
-        }
+        $bucket = stream_bucket_new($this->stream, $fixed);
+        stream_bucket_append($out, $bucket);
 
         return \PSFS_PASS_ON;
     }

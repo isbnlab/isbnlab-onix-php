@@ -132,8 +132,9 @@ $reader = OnixReader::open('feed.xml', new ReaderOptions(
   `null`, and a note is added to `$product->warnings`.
 - Unknown and vendor-specific elements are ignored.
 - HTML named entities such as `&eacute;` (common in ONIX 2.1 files that relied on the DTD) are
-  converted, so they do not break the XML. The DTD itself is never fetched, and external
-  entities are not loaded.
+  converted, so they do not break the XML; unknown names are kept as text. CDATA sections and
+  comments are left as they are. The DTD itself is never fetched, and entities declared in the
+  file are never expanded.
 - If the file stops being well-formed XML (for example, a truncated download), reading ends
   with a `MalformedXmlException` that gives the line. Products before the fault have already
   been returned, apart from possibly the last few, because libxml reads a few kilobytes ahead.
