@@ -7,6 +7,7 @@ namespace ISBNLab\Onix\Tests\Unit;
 use ISBNLab\Onix\Internal\EntityFixer;
 use ISBNLab\Onix\OnixReader;
 use ISBNLab\Onix\ProductParser;
+use ISBNLab\Onix\ReaderOptions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -144,5 +145,16 @@ final class EntityFixerTest extends TestCase
             self::assertStringNotContainsString('SECRET', $reference);
             self::assertStringEndsWith('hellip' === $name ? '…b' : '&' . $name . ';b', $reference);
         }
+    }
+
+    public function testDeclaredEntitiesAreNotExpandedInUtf16OrWithoutTheFixer(): void
+    {
+        $xml = '<!DOCTYPE Product [<!ENTITY xy "SECRET">]><Product><RecordReference datestamp="&xy;">a&xy;b</RecordReference><NotificationType><b>&xy;</b></NotificationType></Product>';
+        $utf16 = "\xFF\xFE" . implode('', array_map(static fn(string $c): string => $c . "\0", str_split($xml)));
+
+        self::assertSame('a&xy;b', (new ProductParser())->parse($utf16)->recordReference);
+        $product = (new ProductParser(new ReaderOptions(fixEntities: false)))->parse($xml);
+        self::assertSame('a&xy;b', $product->recordReference);
+        self::assertStringNotContainsString('SECRET', serialize([$product->recordReference, $product->warnings]));
     }
 }

@@ -123,7 +123,29 @@ final class ProductParser
 
             throw new InvalidProductException($message, new ProductError($index, $reference, $message, $xml));
         }
+        if (null !== $document->doctype) {
+            self::unexpandEntities($root);
+        }
 
         return Element::fromDom($root);
+    }
+
+    /**
+     * Puts references to entities declared in the document back as text ("&name;"), so
+     * their declared content is never read, whatever the document's encoding.
+     */
+    private static function unexpandEntities(\DOMNode $node): void
+    {
+        $nodes = iterator_to_array($node->childNodes, false);
+        if ($node instanceof DOMElement) {
+            $nodes = [...$nodes, ...iterator_to_array($node->attributes, false)];
+        }
+        foreach ($nodes as $child) {
+            if ($child instanceof \DOMEntityReference) {
+                $node->replaceChild(new \DOMText('&' . $child->nodeName . ';'), $child);
+            } elseif ($child instanceof DOMElement || $child instanceof \DOMAttr) {
+                self::unexpandEntities($child);
+            }
+        }
     }
 }
