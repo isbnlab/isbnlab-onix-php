@@ -13,4 +13,7 @@ data/codelists. That file is (c) EDItEUR Limited and is covered by EDItEUR's lic
 not the MIT License (see data/codelists/README.md). The package does not include
 EDItEUR's schemas or specification.
 
+Labels for a few ONIX 2.1 codes that are no longer in EDItEUR's code lists are this
+package's own words, kept in src/Internal/Onix21Labels.php.
+
 This project is not affiliated with or endorsed by EDItEUR.

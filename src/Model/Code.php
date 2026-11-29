@@ -16,7 +16,7 @@ final class Code implements Stringable
         public readonly int $list,
         /** The code as it appears in the feed, for example "15". */
         public readonly string $value,
-        /** EDItEUR's description of the code, or null if the code is not in the code lists used. */
+        /** EDItEUR's description of the code (this package's for some ONIX 2.1 codes), or null if the code is not in the code lists used. */
         public readonly ?string $label = null,
     ) {}
 

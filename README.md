@@ -122,7 +122,7 @@ use ISBNLab\Onix\ReaderOptions;
 
 $reader = OnixReader::open('feed.xml', new ReaderOptions(
     onError: function (ProductError $error): void {
-        // $error->index, $error->recordReference, $error->message, $error->xml
+        // $error->index, $error->recordReference, $error->reason, $error->message, $error->xml
     },
 ));
 ```
@@ -138,6 +138,9 @@ $reader = OnixReader::open('feed.xml', new ReaderOptions(
 - If the file stops being well-formed XML (for example, a truncated download), reading ends
   with a `MalformedXmlException` that gives the line. Products before the fault have already
   been returned, apart from possibly the last few, because libxml reads a few kilobytes ahead.
+
+`$error->reason`, also on `InvalidProductException`, is an `InvalidProductReason`: `MalformedXml`,
+`NoProduct`, `NoIdentifier` or `MappingFailed`.
 
 `ReaderOptions(throwOnError: true)` throws an `InvalidProductException` at the first bad
 product instead. `errors()` keeps the first 1,000 errors (`maxStoredErrors`); `errorCount()` is
@@ -158,6 +161,9 @@ foreach ($reader->rawProducts() as $position => $xml) {
 $product = (new ProductParser())->parse($xml); // a <Product> element or a whole message
 ```
 
+To walk a file yourself, `TagName::toReference('a001')` gives an element's reference name
+(`RecordReference`), and returns any name that is not a short tag unchanged.
+
 ## ONIX versions
 
 The version is taken from the message's `release` attribute or namespace, and checked against
@@ -174,7 +180,8 @@ ONIX 2.1 products are mapped onto the same model as ONIX 3.0:
 | ONIX 2.1 | Becomes |
 |---|---|
 | `Title`, `DistinctiveTitle` | `titles` (title detail with a product-level element) |
-| `Series`, `Set` | `collections` (`series()`) |
+| `Series` | `collections`, with `kind` `CollectionKind::Series` (`series()`) |
+| `Set` | `collections`, with `kind` `CollectionKind::Set` (`isSet()`; never returned by `series()`) |
 | `NumberOfPages` | `numberOfPages` (used first by `pageCount()`) |
 | `BASICMainSubject`, `BICMainSubject`, `MainSubject` | main `subjects` |
 | `OtherText` | `texts` (text types from list 33, so `description()` looks for 01, 03, 02) |
@@ -184,9 +191,12 @@ ONIX 2.1 products are mapped onto the same model as ONIX 3.0:
 | `ISBN`, `EAN13`, `UPC`... | `identifiers` with types 02, 03, 04... |
 | `SupplyDetail` | `supplyDetails`; `AvailabilityCode` (list 54) when `ProductAvailability` is missing |
 
-Codes keep the list they came from, so a 2.1 product form is `list: 7` (labelled from list 150,
-which kept the 2.1 codes). EDItEUR no longer publishes the 2.1-only lists (33, 38, 54...), so
-those codes have no labels.
+Codes keep the list they came from, so a 2.1 product form is `list: 7`. EDItEUR no longer publishes
+the 2.1-only lists. Product forms (7), form details (78) and main subject schemes (26) are labelled
+from their successors (150, 175, 27), except for the few form codes the successor dropped, reused or
+narrowed, such as `DG` (an ebook) and `DO`: those have labels in this package's own words, added
+whenever EDItEUR's code lists are loaded. A `CodeLists` of your own can label lists 7, 78 and 26
+itself. Codes of the other 2.1-only lists (33, 38, 54...) have no labels.
 
 ## Requirements
 

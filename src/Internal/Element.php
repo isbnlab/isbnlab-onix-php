@@ -6,6 +6,7 @@ namespace ISBNLab\Onix\Internal;
 
 use DOMElement;
 use DOMNode;
+use ISBNLab\Onix\TagName;
 
 /**
  * Read-only view of a DOM element that answers to ONIX reference names whether the
@@ -30,7 +31,7 @@ final class Element
 
     public static function referenceName(string $localName): string
     {
-        return TagMap::toReference($localName) ?? $localName;
+        return TagName::toReference($localName);
     }
 
     public function name(): string

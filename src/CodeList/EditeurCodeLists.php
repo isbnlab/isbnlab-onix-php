@@ -7,14 +7,16 @@ namespace ISBNLab\Onix\CodeList;
 use DOMDocument;
 use DOMElement;
 use ISBNLab\Onix\Exception\OnixException;
+use ISBNLab\Onix\Internal\Onix21Labels;
 
 /**
  * Reads the code lists exactly as EDItEUR publishes them, in the JSON or XML format
  * from https://www.editeur.org/14/Code-Lists/ (for example
  * ONIX_BookProduct_Codelists_Issue_75.json).
  *
- * The code lists are EDItEUR's copyright and are not shipped with this package; you
- * download them yourself under EDItEUR's licence (https://doi.org/10.4400/nwgj).
+ * The code lists are EDItEUR's copyright, used under EDItEUR's licence
+ * (https://doi.org/10.4400/nwgj). A few labels of this package's own are added for ONIX
+ * 2.1 codes (lists 7 and 78) that are no longer in EDItEUR's file.
  */
 final class EditeurCodeLists
 {
@@ -57,7 +59,7 @@ final class EditeurCodeLists
         }
         $issue = $table['IssueNumber'] ?? null;
 
-        return new ArrayCodeLists($lists, is_numeric($issue) ? (int) $issue : null);
+        return new ArrayCodeLists(Onix21Labels::addTo($lists), is_numeric($issue) ? (int) $issue : null);
     }
 
     public static function fromXml(string $xml): ArrayCodeLists
@@ -112,6 +114,6 @@ final class EditeurCodeLists
             }
         }
 
-        return new ArrayCodeLists($lists, $issue);
+        return new ArrayCodeLists(Onix21Labels::addTo($lists), $issue);
     }
 }

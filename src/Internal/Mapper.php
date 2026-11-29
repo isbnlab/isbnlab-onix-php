@@ -28,6 +28,9 @@ abstract class Mapper
     /** Lists whose codes are legitimately one digit long. */
     private const SINGLE_DIGIT_LISTS = [76, 77, 227, 238];
 
+    /**
+     * @param int|null $labelList the ONIX 3.0 successor to take the label from when the code lists do not have $list
+     */
     protected function code(int $list, ?string $value, ?int $labelList = null): ?Code
     {
         if (null === $value) {
@@ -38,7 +41,12 @@ abstract class Mapper
             $value = '0' . $value;
         }
 
-        return new Code($list, $value, $this->codeLists->label($labelList ?? $list, $value));
+        $label = $this->codeLists->label($list, $value);
+        if (null === $label && null !== $labelList && Onix21Labels::sameInSuccessor($list, $value)) {
+            $label = $this->codeLists->label($labelList, $value);
+        }
+
+        return new Code($list, $value, $label);
     }
 
     /**

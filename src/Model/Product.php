@@ -47,7 +47,7 @@ final class Product
         public readonly ?string $recordSourceName = null,
         /** List 2. */
         public readonly ?Code $productComposition = null,
-        /** List 150 (2.1: list 7, labelled from list 150). */
+        /** List 150 (2.1: list 7). */
         public readonly ?Code $productForm = null,
         public readonly array $productFormDetails = [],
         public readonly array $productFormDescriptions = [],
@@ -176,7 +176,7 @@ final class Product
 
     /**
      * The series: the first publisher collection (type 10), else the first collection
-     * of any type.
+     * of any type. An ONIX 2.1 Set is not a series; find it in $collections (isSet()).
      */
     public function series(): ?Collection
     {
@@ -186,7 +186,13 @@ final class Product
             }
         }
 
-        return $this->collections[0] ?? null;
+        foreach ($this->collections as $collection) {
+            if (!$collection->isSet()) {
+                return $collection;
+            }
+        }
+
+        return null;
     }
 
     // Physical and extent

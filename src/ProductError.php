@@ -16,5 +16,7 @@ final class ProductError
         public readonly string $message,
         /** The product's XML as read from the file. */
         public readonly string $xml,
+        /** Always set on errors this package creates. */
+        public readonly ?InvalidProductReason $reason = null,
     ) {}
 }

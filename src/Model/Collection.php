@@ -22,7 +22,17 @@ final class Collection
         public readonly array $sequences = [],
         public readonly array $titles = [],
         public readonly array $contributors = [],
+        /** The composite it was read from: tells an ONIX 2.1 Series from a Set. */
+        public readonly CollectionKind $kind = CollectionKind::Collection,
     ) {}
+
+    /**
+     * Whether this is an ONIX 2.1 Set rather than a series or other collection.
+     */
+    public function isSet(): bool
+    {
+        return CollectionKind::Set === $this->kind;
+    }
 
     public function title(): ?string
     {

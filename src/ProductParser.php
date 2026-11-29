@@ -45,12 +45,12 @@ final class ProductParser
         $root = $this->load($xml, $index);
         $product = 'Product' === $root->name() ? $root : $root->first('Product');
         if (null === $product) {
-            throw new InvalidProductException('No Product element found', new ProductError($index, null, 'No Product element found', $xml));
+            throw new InvalidProductException('No Product element found', new ProductError($index, null, 'No Product element found', $xml, InvalidProductReason::NoProduct));
         }
         if (null === $product->text('RecordReference') && [] === $product->children('ProductIdentifier', 'ISBN', 'EAN13')) {
             $message = 'Product has no RecordReference and no ProductIdentifier';
 
-            throw new InvalidProductException($message, new ProductError($index, null, $message, $xml));
+            throw new InvalidProductException($message, new ProductError($index, null, $message, $xml, InvalidProductReason::NoIdentifier));
         }
         $version = $this->options->version ?? self::detectVersion($product, $version ?? OnixVersion::fromRelease($root->attribute('release')));
 
@@ -61,7 +61,7 @@ final class ProductParser
         } catch (Throwable $e) {
             $message = sprintf('Could not map product: %s', $e->getMessage());
 
-            throw new InvalidProductException($message, new ProductError($index, $product->text('RecordReference'), $message, $xml), $e);
+            throw new InvalidProductException($message, new ProductError($index, $product->text('RecordReference'), $message, $xml, InvalidProductReason::MappingFailed), $e);
         }
     }
 
@@ -121,7 +121,7 @@ final class ProductParser
                 : 'Empty or malformed XML';
             $reference = 1 === preg_match('#<(?:RecordReference|a001)>\s*([^<]+?)\s*</#', $xml, $m) ? $m[1] : null;
 
-            throw new InvalidProductException($message, new ProductError($index, $reference, $message, $xml));
+            throw new InvalidProductException($message, new ProductError($index, $reference, $message, $xml, InvalidProductReason::MalformedXml));
         }
         if (null !== $document->doctype) {
             self::unexpandEntities($root);

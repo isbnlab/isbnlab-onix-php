@@ -6,6 +6,7 @@ namespace ISBNLab\Onix\Internal;
 
 use ISBNLab\Onix\Model\Code;
 use ISBNLab\Onix\Model\Collection;
+use ISBNLab\Onix\Model\CollectionKind;
 use ISBNLab\Onix\Model\Contributor;
 use ISBNLab\Onix\Model\Extent;
 use ISBNLab\Onix\Model\Identifier;
@@ -34,8 +35,8 @@ use ISBNLab\Onix\OnixVersion;
  *
  * Code lists that only existed in 2.1 (7 product form, 33 text type, 38 and 40 media
  * files, 54 availability, 78 form detail) keep their 2.1 list numbers. Product form
- * and form detail labels are taken from their 3.0 successors (150, 175), which kept
- * the 2.1 codes.
+ * and form detail labels are taken from their 3.0 successors (150, 175), except for the
+ * codes those dropped or gave another meaning: see Onix21Labels.
  *
  * @internal
  */
@@ -186,6 +187,7 @@ final class Onix21Mapper extends Mapper
                 identifiers: $this->identifiers($series, 'SeriesIdentifier', 'SeriesIDType', 13),
                 titles: $titles,
                 contributors: $this->contributors($series),
+                kind: CollectionKind::Series,
             );
         }
         foreach ($product->children('Set') as $set) {
@@ -196,6 +198,7 @@ final class Onix21Mapper extends Mapper
                 titles: null === $name ? [] : [new TitleDetail($this->code(15, '01'), [
                     new TitleElement(level: $collectionLevel, text: $name, partNumber: $set->text('ItemNumberWithinSet') ?? $set->text('SetPartNumber')),
                 ])],
+                kind: CollectionKind::Set,
             );
         }
 

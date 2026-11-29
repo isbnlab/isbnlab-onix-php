@@ -171,7 +171,7 @@ final class OnixReader implements IteratorAggregate
 
     private function report(InvalidProductException $e, int $index, string $xml): void
     {
-        $error = $e->error ?? new ProductError($index, null, $e->getMessage(), $xml);
+        $error = $e->error ?? new ProductError($index, null, $e->getMessage(), $xml, $e->reason);
         ++$this->errorCount;
         if (\count($this->errors) < $this->options->maxStoredErrors) {
             $this->errors[] = $error;
