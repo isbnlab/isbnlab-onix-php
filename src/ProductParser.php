@@ -25,7 +25,7 @@ final class ProductParser
 {
     private const ONIX3_BLOCKS = ['DescriptiveDetail', 'CollateralDetail', 'PromotionDetail', 'ContentDetail', 'PublishingDetail', 'RelatedMaterial', 'ProductionDetail', 'ProductSupply'];
 
-    private const ONIX21_ELEMENTS = ['Title', 'DistinctiveTitle', 'Contributor', 'OtherText', 'MediaFile', 'SupplyDetail', 'ProductForm', 'Subject', 'Imprint', 'Publisher', 'PublicationDate', 'Series', 'NumberOfPages', 'ISBN', 'EAN13', 'BASICMainSubject', 'BISACMainSubject', 'LanguageOfText', 'Language', 'Extent'];
+    private const ONIX21_ELEMENTS = ['Title', 'DistinctiveTitle', 'Contributor', 'OtherText', 'MediaFile', 'SupplyDetail', 'ProductForm', 'Subject', 'Imprint', 'Publisher', 'PublicationDate', 'Series', 'NumberOfPages', 'ISBN', 'EAN13', 'UPC', 'ISMN', 'DOI', 'PublisherProductNo', 'BASICMainSubject', 'BISACMainSubject', 'LanguageOfText', 'Language', 'Extent'];
 
     private readonly ReaderOptions $options;
 
@@ -47,12 +47,13 @@ final class ProductParser
         if (null === $product) {
             throw new InvalidProductException('No Product element found', new ProductError($index, null, 'No Product element found', $xml, InvalidProductReason::NoProduct));
         }
-        if (null === $product->text('RecordReference') && [] === $product->children('ProductIdentifier', 'ISBN', 'EAN13')) {
+        $version = $this->options->version ?? self::detectVersion($product, $version ?? OnixVersion::fromRelease($root->attribute('release')));
+        if (null === $product->text('RecordReference') && [] === $product->children('ProductIdentifier', 'ISBN', 'EAN13')
+            && ($version->isOnix3() || !Onix21Mapper::hasLegacyIdentifier($product))) {
             $message = 'Product has no RecordReference and no ProductIdentifier';
 
             throw new InvalidProductException($message, new ProductError($index, null, $message, $xml, InvalidProductReason::NoIdentifier));
         }
-        $version = $this->options->version ?? self::detectVersion($product, $version ?? OnixVersion::fromRelease($root->attribute('release')));
 
         try {
             return $version->isOnix3()

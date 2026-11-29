@@ -66,6 +66,7 @@ final class Onix21Mapper extends Mapper
             productFormDescriptions: $product->texts('ProductFormDescription'),
             measures: $this->measures($product, 'MeasureTypeCode'),
             collections: $this->collections($product),
+            noCollection: $product->has('NoSeries'),
             titles: $this->titleDetails($product),
             contributors: $this->contributors($product),
             contributorStatements: $product->texts('ContributorStatement'),
@@ -105,15 +106,43 @@ final class Onix21Mapper extends Mapper
             if (null === $value) {
                 continue;
             }
-            foreach ($identifiers as $identifier) {
-                if ($identifier->isType($type) && $identifier->value === $value) {
-                    continue 2;
-                }
-            }
-            $identifiers[] = new Identifier($this->code(5, $type), $value);
+            $identifiers = $this->withIdentifier($identifiers, 5, $type, $value);
         }
 
         return $identifiers;
+    }
+
+    /**
+     * Adds an identifier unless it is already there.
+     *
+     * @param list<Identifier> $identifiers
+     *
+     * @return list<Identifier>
+     */
+    private function withIdentifier(array $identifiers, int $list, string $type, string $value): array
+    {
+        foreach ($identifiers as $identifier) {
+            if ($identifier->isType($type) && $identifier->value === $value) {
+                return $identifiers;
+            }
+        }
+        $identifiers[] = new Identifier($this->code($list, $type), $value);
+
+        return $identifiers;
+    }
+
+    /**
+     * Whether a product has one of the bare identifier elements of ONIX 2.1.
+     */
+    public static function hasLegacyIdentifier(Element $product): bool
+    {
+        foreach (array_keys(self::LEGACY_IDENTIFIERS) as $name) {
+            if (null !== $product->text($name)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -166,43 +195,68 @@ final class Onix21Mapper extends Mapper
      */
     private function collections(Element $product): array
     {
-        $collectionLevel = $this->code(149, '02');
         $collections = [];
         foreach ($product->children('Series') as $series) {
-            $titles = [];
-            $name = $series->text('TitleOfSeries');
-            $number = $series->text('NumberWithinSeries');
-            if (null !== $name) {
-                $titles[] = new TitleDetail($this->code(15, '01'), [new TitleElement(level: $collectionLevel, text: $name, partNumber: $number)]);
-            }
-            foreach ($series->children('Title') as $title) {
-                $element = $this->titleElement($title, $collectionLevel);
-                if (null !== $number && null === $element->partNumber) {
-                    $element = new TitleElement($collectionLevel, $element->text, $element->prefix, $element->withoutPrefix, $element->subtitle, $number);
-                }
-                $titles[] = new TitleDetail($this->code(15, $title->text('TitleType')), [$element]);
+            $identifiers = $this->identifiers($series, 'SeriesIdentifier', 'SeriesIDType', 13);
+            $issn = $series->text('SeriesISSN');
+            if (null !== $issn) {
+                $identifiers = $this->withIdentifier($identifiers, 13, '02', $issn);
             }
             $collections[] = new Collection(
                 type: null,
-                identifiers: $this->identifiers($series, 'SeriesIdentifier', 'SeriesIDType', 13),
-                titles: $titles,
+                identifiers: $identifiers,
+                titles: $this->collectionTitles($series, 'TitleOfSeries', $series->text('NumberWithinSeries')),
                 contributors: $this->contributors($series),
                 kind: CollectionKind::Series,
             );
         }
         foreach ($product->children('Set') as $set) {
-            $name = $set->text('TitleOfSet');
             $collections[] = new Collection(
                 type: null,
-                identifiers: $this->identifiers($set, 'ProductIdentifier', 'ProductIDType', 5),
-                titles: null === $name ? [] : [new TitleDetail($this->code(15, '01'), [
-                    new TitleElement(level: $collectionLevel, text: $name, partNumber: $set->text('ItemNumberWithinSet') ?? $set->text('SetPartNumber')),
-                ])],
+                identifiers: $this->productIdentifiers($set),
+                titles: $this->collectionTitles($set, 'TitleOfSet', $set->text('ItemNumberWithinSet') ?? $set->text('SetPartNumber')),
                 kind: CollectionKind::Set,
             );
         }
 
         return $collections;
+    }
+
+    /**
+     * The titles of a Series or Set: its bare title element and its Title composites. The
+     * number is kept even when there is no title.
+     *
+     * @return list<TitleDetail>
+     */
+    private function collectionTitles(Element $parent, string $titleName, ?string $number): array
+    {
+        $level = $this->code(149, '02');
+        $titles = [];
+        $name = $parent->text($titleName);
+        if (null !== $name) {
+            $titles[] = new TitleDetail($this->code(15, '01'), [new TitleElement(level: $level, text: $name, partNumber: $number)]);
+        }
+        foreach ($parent->children('Title') as $title) {
+            $element = $this->titleElement($title, $level);
+            if (null !== $number && null === $element->partNumber) {
+                $element = new TitleElement(
+                    level: $level,
+                    text: $element->text,
+                    prefix: $element->prefix,
+                    withoutPrefix: $element->withoutPrefix,
+                    subtitle: $element->subtitle,
+                    partNumber: $number,
+                    yearOfAnnual: $element->yearOfAnnual,
+                    sequenceNumber: $element->sequenceNumber,
+                );
+            }
+            $titles[] = new TitleDetail($this->code(15, $title->text('TitleType')), [$element]);
+        }
+        if ([] === $titles && null !== $number) {
+            $titles[] = new TitleDetail(null, [new TitleElement(level: $level, text: null, partNumber: $number)]);
+        }
+
+        return $titles;
     }
 
     /**

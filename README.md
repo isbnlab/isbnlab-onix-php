@@ -182,6 +182,8 @@ ONIX 2.1 products are mapped onto the same model as ONIX 3.0:
 | `Title`, `DistinctiveTitle` | `titles` (title detail with a product-level element) |
 | `Series` | `collections`, with `kind` `CollectionKind::Series` (`series()`) |
 | `Set` | `collections`, with `kind` `CollectionKind::Set` (`isSet()`; never returned by `series()`) |
+| `NoSeries` | `noCollection` |
+| `SeriesISSN` | a collection identifier with type 02 |
 | `NumberOfPages` | `numberOfPages` (used first by `pageCount()`) |
 | `BASICMainSubject`, `BICMainSubject`, `MainSubject` | main `subjects` |
 | `OtherText` | `texts` (text types from list 33, so `description()` looks for 01, 03, 02) |
