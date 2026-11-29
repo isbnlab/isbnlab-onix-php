@@ -163,6 +163,8 @@ $product = (new ProductParser())->parse($xml); // a <Product> element or a whole
 
 To walk a file yourself, `TagName::toReference('a001')` gives an element's reference name
 (`RecordReference`), and returns any name that is not a short tag unchanged.
+`TagName::shortToReference()` gives the whole map. A few reference names have two short tags,
+because the tag changed between ONIX versions, so take care when flipping it.
 
 ## ONIX versions
 

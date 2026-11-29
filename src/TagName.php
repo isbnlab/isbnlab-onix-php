@@ -18,4 +18,17 @@ final class TagName
     {
         return Internal\TagMap::toReference($name) ?? $name;
     }
+
+    /**
+     * Every short tag and its reference name, for ONIX 2.1, 3.0 and 3.1 together.
+     *
+     * A few reference names have two short tags, because the tag changed between ONIX
+     * versions, so flipping the map does not give the right short tag for every version.
+     *
+     * @return array<string, string>
+     */
+    public static function shortToReference(): array
+    {
+        return Internal\TagMap::SHORT_TO_REFERENCE;
+    }
 }
