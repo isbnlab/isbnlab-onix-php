@@ -204,7 +204,7 @@ itself. Codes of the other 2.1-only lists (33, 38, 54...) have no labels.
 
 ## Requirements
 
-PHP 8.1 to 8.4 with `ext-dom`, `ext-libxml` and `ext-xmlreader` (all enabled in standard builds).
+PHP 8.1 to 8.6 with `ext-dom`, `ext-libxml` and `ext-xmlreader` (all enabled in standard builds).
 `ext-zlib` is needed for `.gz` files.
 
 ## Development
